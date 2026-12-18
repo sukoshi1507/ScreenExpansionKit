@@ -55,7 +55,33 @@ pub enum Face {
     Glow(Rgb),
 }
 
+/// Size of the lid's screen in model units (4:3, like the 320x240 panel).
+pub const SCREEN_3D: (f32, f32) = (2.50, 1.88);
+
 impl Kit {
+    /// Corners of the lid's screen in the world, as the picture is seen when the lid is open: top-left, top-right,
+    /// bottom-right, bottom-left. The top of the picture is the far end of the lid.
+    pub fn screen_quad(&self, lid: &Xf) -> [V3; 4] {
+        let (sw, sl) = SCREEN_3D;
+        let zc = self.lid_len / 2.0 - 0.02;
+        let y = -0.04;
+        [
+            lid.apply(v3(sw / 2.0, y, zc + sl / 2.0)),
+            lid.apply(v3(-sw / 2.0, y, zc + sl / 2.0)),
+            lid.apply(v3(-sw / 2.0, y, zc - sl / 2.0)),
+            lid.apply(v3(sw / 2.0, y, zc - sl / 2.0)),
+        ]
+    }
+
+    /// Whether the inner face of the lid (the one with the screen) looks at the camera.
+    pub fn screen_faces_camera(&self, cam: &zerostack_cardputer3d::Camera, lid: &Xf) -> bool {
+        let point = cam.view(lid.apply(v3(0.0, 0.0, self.lid_len / 2.0)));
+        let normal = cam
+            .view(lid.apply(v3(0.0, -1.0, self.lid_len / 2.0)))
+            .sub(point);
+        normal.dot(point) < 0.0
+    }
+
     /// The unit in its tray with the lid open by `open` (0 closed, 1 fully open). Returns the lid's transform, so
     /// that the caller can put labels on it.
     pub fn draw(&self, s: &mut Scene, unit: &Xf, open: f32, face: Face, led: Rgb) -> Xf {
