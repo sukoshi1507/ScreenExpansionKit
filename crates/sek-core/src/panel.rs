@@ -79,6 +79,13 @@ impl Panel {
         Ok(Self { spi, gpio, depth })
     }
 
+    /// Hand the DC and RST lines back as inputs, so another module can use the port.
+    pub fn release_lines(&self) -> io::Result<()> {
+        let mut cfg = self.gpio.config();
+        cfg.as_input();
+        self.gpio.reconfigure(&cfg).map_err(gpio_err)
+    }
+
     pub fn depth(&self) -> Depth {
         self.depth
     }

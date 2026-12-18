@@ -26,9 +26,10 @@ struct Args {
     fps: f64,
     fb: String,
     manage_power: bool,
+    bench: bool,
 }
 
-const USAGE: &str = "usage: screenexpansion-service [--speed HZ] [--depth 16|18] [--fps N] [--fb PATH] [--no-power]";
+const USAGE: &str = "usage: screenexpansion-service [--speed HZ] [--depth 16|18] [--fps N] [--fb PATH] [--no-power] [--bench]";
 
 fn parse_args() -> Result<Args, String> {
     let mut a = Args {
@@ -37,6 +38,7 @@ fn parse_args() -> Result<Args, String> {
         fps: 30.0,
         fb: DEFAULT_FB.into(),
         manage_power: true,
+        bench: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -57,6 +59,7 @@ fn parse_args() -> Result<Args, String> {
                 }
             }
             "--no-power" => a.manage_power = false,
+            "--bench" => a.bench = true,
             "-h" | "--help" => return Err(USAGE.into()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }
@@ -65,6 +68,46 @@ fn parse_args() -> Result<Args, String> {
         return Err("--fps must be between 0 and 120".into());
     }
     Ok(a)
+}
+
+/// Time the three stages of a full-frame update: framebuffer read, band build, SPI write.
+fn bench(args: &Args) -> std::io::Result<()> {
+    use sek_core::mirror::build_band;
+    const N: u32 = 100;
+    if args.manage_power {
+        power::set_ext_5v(true)?;
+        sleep(Duration::from_millis(500));
+    }
+    let mut fb = FbSource::open(&args.fb)?;
+    let mut panel = Panel::open(args.speed, args.depth)?;
+    panel.init()?;
+    let g = fb.geometry();
+    let (mut buf, mut t_read, mut t_build, mut t_write) =
+        (Vec::new(), Duration::ZERO, Duration::ZERO, Duration::ZERO);
+    for _ in 0..N {
+        let t = Instant::now();
+        fb.read_frame(&mut buf)?;
+        t_read += t.elapsed();
+        let t = Instant::now();
+        let band = build_band(&buf, g, (320 - g.width) / 2, 0, g.height, args.depth);
+        t_build += t.elapsed();
+        let t = Instant::now();
+        panel.write_rows(35, &band)?;
+        t_write += t.elapsed();
+    }
+    let ms = |d: Duration| d.as_secs_f64() * 1000.0 / f64::from(N);
+    println!(
+        "{} rows, {} Hz, {:?}: read {:.2} ms, build {:.2} ms, SPI write {:.2} ms -> {:.1} fps max",
+        g.height,
+        args.speed,
+        args.depth,
+        ms(t_read),
+        ms(t_build),
+        ms(t_write),
+        1000.0 / (ms(t_read) + ms(t_build) + ms(t_write))
+    );
+    let _ = panel.sleep_display();
+    Ok(())
 }
 
 fn run(args: &Args, stop: &AtomicBool) -> std::io::Result<()> {
@@ -107,6 +150,7 @@ fn run(args: &Args, stop: &AtomicBool) -> std::io::Result<()> {
     };
     // Give the port back: panel asleep first, then power.
     let _ = mirror.panel_mut().sleep_display();
+    let _ = mirror.panel_mut().release_lines();
     result
 }
 
@@ -125,7 +169,11 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
-    let result = run(&args, &stop);
+    let result = if args.bench {
+        bench(&args)
+    } else {
+        run(&args, &stop)
+    };
     if args.manage_power {
         let _ = power::set_ext_5v(false);
     }
