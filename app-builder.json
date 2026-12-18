@@ -37,7 +37,8 @@
         "title": "Écran Expansion",
         "summary": "Reflétez votre écran sur l'écran externe du kit à rabat"
       }
-    }
+    },
+    "share_code": "SEXK"
   },
   "bin_name": "screenexpansion"
 }
