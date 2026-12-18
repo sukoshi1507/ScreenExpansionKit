@@ -6,6 +6,7 @@ pub mod canvas;
 pub mod font;
 pub mod i18n;
 pub mod kit;
+pub mod music;
 pub mod style;
 pub mod widgets;
 

@@ -23,8 +23,10 @@ pub struct Kit {
     pub hood_h: f32,
     /// Largest opening angle in radians (0 = closed on the unit).
     pub max_open: f32,
-    /// Colour of the printed PETG parts.
+    /// Colour of the printed PETG parts (frame, hood, hinge).
     pub petg: Rgb,
+    /// Colour of the outer face of the lid (the maker's kit comes in white, black or grey; this one was printed orange).
+    pub outer: Rgb,
 }
 
 impl Default for Kit {
@@ -37,6 +39,7 @@ impl Default for Kit {
             hood_h: 0.46,
             max_open: 1.92,
             petg: 0x1d2026,
+            outer: 0xe8731a,
         }
     }
 }
@@ -62,16 +65,14 @@ impl Kit {
         self.draw_lid(s, unit, open, face)
     }
 
-    /// The tray the unit sits in: a floor, a low rim all round, and the taller back wall.
+    /// The cradle at the back edge that the hinge arms stand on: a full-width block behind the unit and under its back
+    /// edge. The unit itself sits free in its own translucent shell (no tray under it, as on the maker's photos).
     fn draw_tray(&self, s: &mut Scene, unit: &Xf) {
         let c = self.petg;
-        s.bias = 0.0;
-        s.cuboid(v3(0.0, -0.46, -0.03), v3(3.82, 0.40, 2.84), c, unit); // thick floor, under the unit
         s.bias = 1.0;
-        s.cuboid(v3(-1.88, -0.12, -0.03), v3(0.16, 0.46, 2.84), c, unit); // left rim
-        s.cuboid(v3(1.88, -0.12, -0.03), v3(0.16, 0.46, 2.84), c, unit); // right rim
-        s.cuboid(v3(0.0, -0.12, 1.38), v3(3.82, 0.46, 0.16), c, unit); // front rim
-        s.cuboid(v3(0.0, -0.06, -1.40), v3(3.78, 0.58, 0.12), c, unit); // back wall
+        s.cuboid(v3(0.0, -0.05, -1.42), v3(3.90, 0.62, 0.20), c, unit); // back block, full width
+        s.cuboid(v3(-1.85, -0.17, -1.12), v3(0.20, 0.40, 0.45), c, unit); // left foot, under the back edge
+        s.cuboid(v3(1.85, -0.17, -1.12), v3(0.20, 0.40, 0.45), c, unit); // right foot
         s.bias = 0.0;
     }
 
@@ -129,7 +130,25 @@ impl Kit {
         s.bias = lift;
         // In the lid's frame the hinge is the origin and the lid extends along +z. Like a laptop lid, the screen and
         // the hood are on the *inner* face (-y): closed, they look down at the unit; open, at the user.
-        s.cuboid(v3(0.0, t / 2.0, l / 2.0), v3(w, t, l), self.petg, &m); // the lid plate
+        s.cuboid(v3(0.0, t / 2.0, l / 2.0), v3(w, t, l), self.petg, &m); // the lid plate (black frame)
+        s.bias = lift + 0.5;
+        s.cuboid(
+            v3(0.0, t + 0.01, l / 2.0),
+            v3(w - 0.22, 0.02, l - 0.22),
+            self.outer,
+            &m,
+        ); // outer face
+        s.bias = lift + 0.8;
+        for (k, half) in [0.52f32, 0.40, 0.28, 0.16].into_iter().enumerate() {
+            // the badge: a white triangle, point towards the far end of the lid
+            s.cuboid(
+                v3(0.0, t + 0.03, l / 2.0 - 0.21 + k as f32 * 0.17),
+                v3(half * 2.0, 0.02, 0.13),
+                0xf4f1ea,
+                &m,
+            );
+        }
+        s.bias = lift;
         s.cuboid(
             v3(-w / 2.0 + 0.05, -hh / 2.0, l / 2.0),
             v3(0.10, hh, l),
