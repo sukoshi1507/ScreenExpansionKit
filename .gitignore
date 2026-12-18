@@ -3,6 +3,7 @@ dist/
 .env
 *.heic
 *.HEIC
+launch/
 *.mov
 *.MOV
 *.mp4
