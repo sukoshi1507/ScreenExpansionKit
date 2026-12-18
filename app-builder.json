@@ -9,7 +9,13 @@
     "categories": [
       "System Tools"
     ],
-    "screenshots": [],
+    "screenshots": [
+      "screenshot/home-fr.png",
+      "screenshot/help-fr-2.png",
+      "screenshot/help-fr-3.png",
+      "screenshot/help-fr-4.png",
+      "screenshot/help-fr-5.png"
+    ],
     "icon": "packaging/icon.png",
     "license": "MIT",
     "source_repo": "https://github.com/sukoshi1507/ScreenExpansionKit",
