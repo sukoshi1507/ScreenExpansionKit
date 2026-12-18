@@ -1,5 +1,5 @@
 # For a manual install without the .deb: copy the binary to ~/.local/bin and this file to ~/.config/systemd/user/.
-# The .deb ships screenexpansion.user.service instead (binary in /usr/bin).
+# With the .deb, the app writes screenexpansion.user.service there itself (binary in /usr/bin).
 [Unit]
 Description=ScreenExpansionKit: mirror the CardputerZero screen onto the external SPI screen
 

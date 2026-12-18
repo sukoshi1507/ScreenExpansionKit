@@ -12,7 +12,7 @@ when you want it for something else (a LoRa module, for instance).
   Z/C/F/X work as arrows. The help is a small demoscene with an original chiptune and a 3D model of the kit whose
   screen shows the demo itself.
 - Rust, statically linked, arm64. Install the `.deb` from the [releases](../../releases):
-  `sudo dpkg -i ScreenExpansionKit_0.1.0_rev1_arm64.deb`
+  `sudo dpkg -i ScreenExpansionKit_0.1.1_rev1_arm64.deb`
 
 ## What to know
 
@@ -30,7 +30,7 @@ Everything learned on the hardware, including the dead ends, is in [NOTES.md](NO
 ## Build
 
 ```sh
-cargo test                      # 42 tests
+cargo test                      # 43 tests
 packaging/build-deb.sh          # needs the aarch64 Rust target and aarch64-linux-gnu-gcc
 cargo run -p sek-ui --example demo_preview -- out.ppm 10 20 30   # frames of the help demo, no device needed
 ```

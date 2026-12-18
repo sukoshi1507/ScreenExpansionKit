@@ -3,9 +3,37 @@
 //! The app never touches SPI or GPIO itself: it only starts and stops the service, which owns the hardware.
 //! Stopping the service frees the port: the panel goes to sleep, DC/RST become inputs and the 5 V rail is cut.
 
-use std::{io, process::Command};
+use std::{
+    io,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 pub const UNIT: &str = "screenexpansion.service";
+
+/// The text of the unit. The store does not take user units inside a package, so the app writes it into the user's own
+/// systemd directory the first time it finds it missing.
+pub const UNIT_FILE: &str = include_str!("../../../packaging/screenexpansion.user.service");
+
+/// `~/.config/systemd/user` (or under `$XDG_CONFIG_HOME`).
+pub fn user_unit_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+    Some(base.join("systemd/user"))
+}
+
+/// Writes the unit into `dir` unless a file is already there (a manual install is left alone). True when written.
+pub fn write_unit_if_missing(dir: &Path) -> io::Result<bool> {
+    let file = dir.join(UNIT);
+    if file.exists() {
+        return Ok(false);
+    }
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(file, UNIT_FILE)?;
+    Ok(true)
+}
 
 /// What `systemctl --user` returned.
 #[derive(Clone, Debug, Default)]
@@ -84,6 +112,20 @@ impl Default for Control {
 impl<R: Runner> Control<R> {
     pub fn with(runner: R) -> Self {
         Self { runner }
+    }
+
+    /// Makes sure the unit exists: writes it into the user's systemd directory if it is missing, and has systemd
+    /// read it again.
+    pub fn ensure_unit(&self) -> Result<(), String> {
+        if self.status().installed {
+            return Ok(());
+        }
+        let dir = user_unit_dir().ok_or("no home directory")?;
+        match write_unit_if_missing(&dir) {
+            Ok(true) => self.act(&["daemon-reload"]),
+            Ok(false) => Ok(()),
+            Err(e) => Err(format!("cannot write the service unit: {e}")),
+        }
     }
 
     pub fn status(&self) -> Status {
@@ -232,5 +274,22 @@ mod tests {
         );
         let err = fake("inactive", "disabled", true).start().unwrap_err();
         assert_eq!(err, "Unit not found.");
+    }
+
+    #[test]
+    fn the_unit_is_written_once_and_a_manual_one_is_left_alone() {
+        let dir = std::env::temp_dir().join(format!("sek-unit-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(write_unit_if_missing(&dir).unwrap());
+        let text = std::fs::read_to_string(dir.join(UNIT)).unwrap();
+        assert!(text.contains("ExecStart=/usr/bin/screenexpansion-service"));
+        assert!(
+            !write_unit_if_missing(&dir).unwrap(),
+            "second call: already there"
+        );
+        std::fs::write(dir.join(UNIT), "manual").unwrap();
+        assert!(!write_unit_if_missing(&dir).unwrap());
+        assert_eq!(std::fs::read_to_string(dir.join(UNIT)).unwrap(), "manual");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

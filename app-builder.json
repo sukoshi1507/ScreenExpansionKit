@@ -1,7 +1,7 @@
 {
   "app_name": "Screen Expansion",
-  "package_name": "screenexpansion-cardputer",
-  "version": "0.1.0",
+  "package_name": "screenexpansion",
+  "version": "0.1.1",
   "description": "Mirror the CardputerZero screen on the external display kit, and free the EXT port for something else",
   "store": {
     "summary": "Mirror your screen on the external display of the flip-up kit",

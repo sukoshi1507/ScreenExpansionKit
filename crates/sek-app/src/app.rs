@@ -45,6 +45,8 @@ pub struct App {
 impl App {
     pub fn new(lang: Option<Lang>, now: Instant) -> App {
         let control = Control::new();
+        // A fresh install has no unit yet: write it (the store does not take user units inside a package).
+        let unit_error = control.ensure_unit().err();
         let lang =
             lang.unwrap_or_else(|| Lang::from_code(&std::env::var("LANG").unwrap_or_default()));
         App {
@@ -52,7 +54,7 @@ impl App {
             screen: Screen::Home,
             row: 0,
             status: control.status(),
-            banner: None,
+            banner: unit_error.map(|e| (e, true)),
             want_quit: false,
             control,
             dirty: true,

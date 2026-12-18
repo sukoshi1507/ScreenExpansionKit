@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Package renamed `screenexpansion` (was `screenexpansion-cardputer`): the store only accepts names that start with the
+  package name. The systemd user unit is no longer inside the package (the store takes system services only); the
+  app writes it into `~/.config/systemd/user` the first time it finds it missing.
+
 ## 0.1.0
 
 First release.

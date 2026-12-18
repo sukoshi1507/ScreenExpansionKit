@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "sek-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "sek-core",
@@ -140,7 +140,7 @@ dependencies = [
 
 [[package]]
 name = "sek-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gpiocdev",
  "spidev",
@@ -148,7 +148,7 @@ dependencies = [
 
 [[package]]
 name = "sek-service"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "sek-core",
  "signal-hook",
@@ -156,7 +156,7 @@ dependencies = [
 
 [[package]]
 name = "sek-ui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ab_glyph",
  "memmap2",

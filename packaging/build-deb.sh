@@ -27,13 +27,12 @@ for b in screenexpansion screenexpansion-service; do
 done
 
 rm -rf "$STAGE"
-install -d -m 755 "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/lib/systemd/user" \
-    "$STAGE/usr/share/APPLaunch/applications" "$STAGE/usr/share/APPLaunch/share/images" \
-    "$STAGE/usr/share/doc/screenexpansion-cardputer"
+install -d -m 755 "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/APPLaunch/applications" "$STAGE/usr/share/APPLaunch/share/images" \
+    "$STAGE/usr/share/doc/screenexpansion"
 install -m 755 "$TARGET/screenexpansion" "$STAGE/usr/bin/screenexpansion"
 install -m 755 "$TARGET/screenexpansion-service" "$STAGE/usr/bin/screenexpansion-service"
-# A unit for every user's session; the service stays off until the app (or `systemctl --user enable`) says so.
-install -m 644 "$ROOT/packaging/screenexpansion.user.service" "$STAGE/usr/lib/systemd/user/screenexpansion.service"
+# No unit in the package: the store only takes system services. The app writes the user unit itself on first run
+# (see sek-core::control), and the service stays off until the app (or `systemctl --user enable`) says so.
 install -m 644 "$ROOT/packaging/icon.png" "$STAGE/usr/share/APPLaunch/share/images/screenexpansion.png"
 cat > "$STAGE/usr/share/APPLaunch/applications/screenexpansion.desktop" <<DESKTOP
 [Desktop Entry]
@@ -47,12 +46,12 @@ Categories=System;Utility;
 StartupNotify=false
 DESKTOP
 chmod 644 "$STAGE/usr/share/APPLaunch/applications/screenexpansion.desktop"
-install -m 644 "$ROOT/README.md" "$STAGE/usr/share/doc/screenexpansion-cardputer/README.md"
-install -m 644 "$ROOT/LICENSE" "$STAGE/usr/share/doc/screenexpansion-cardputer/copyright"
+install -m 644 "$ROOT/README.md" "$STAGE/usr/share/doc/screenexpansion/README.md"
+install -m 644 "$ROOT/LICENSE" "$STAGE/usr/share/doc/screenexpansion/copyright"
 
 SIZE=$(du -sk --exclude=DEBIAN "$STAGE" | cut -f1)
 cat > "$STAGE/DEBIAN/control" <<CONTROL
-Package: screenexpansion-cardputer
+Package: screenexpansion
 Version: ${VERSION}-${REVISION}
 Architecture: arm64
 Maintainer: sukoshi1507 <17269210+sukoshi1507@users.noreply.github.com>
