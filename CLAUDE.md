@@ -34,3 +34,13 @@ cargo run --release -p sek-ui --example demo_bench                         # tim
 - Check the picture on the device (or a webcam) before claiming a display change works; a render on the computer
   does not prove it.
 - Store publication (`czdev publish`, tags, releases) only on the user's explicit decision.
+
+## Store
+
+- Package name `screenexpansion`. The store's install policy (`install_path_policy.py` in CardputerZero/packages)
+  needs every name in a shared directory (`/usr/bin/...`) to **start with the package name**, and accepts only system
+  services, so the systemd user unit is written by the app (`sek-core::control::ensure_unit`), not packaged.
+- Check a package locally before publishing: fetch that script and run
+  `python3 -I install_path_policy.py screenexpansion X.deb out.txt` (it writes nothing when the package is clean).
+- Publish: `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_0=git@github.com: ~/AppBuilder/czdev publish --deb dist/<deb>`
+  from the repo root. First release: a human reviews the PR and wants a short video of the app on the device.
