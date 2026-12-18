@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MIT
-//! The ScreenExpansionKit as a 3D model: the Cardputer sits in a black tray, and a flip-up screen with a sun hood is
-//! hinged on two arms at the back (the EXT side). Built from boxes like the rest of the engine; **not to scale** (the
-//! Zero model is enlarged for readability). Laid out after the maker's product photo (tray around the unit, two
-//! hinge arms with ribbed rollers and a screw, hood with side walls and a visor, four ribs on its right side,
-//! about 110 degrees of opening, a screen close to 4:3).
+//! The ScreenExpansionKit as a 3D model: the Zero sits free, with a black cradle at its back edge that carries two
+//! hinge arms, and a flip-up lid with a sun hood and a 4:3 screen on its inner face. The outer face is orange here
+//! (the kit comes in several colours) with the maker's triangular badge. Built from boxes like the rest of the
+//! engine, laid out after the maker's photos; **not to scale** (the Zero is enlarged for readability).
 //!
 //! The lid is hinged at the top of the back edge: closed it lies on the unit with its screen looking down; open it
-//! stands up and leans back with the screen looking at the user. All dimensions are in [`Kit`] so that they can be
-//! matched to more photos.
+//! stands up and leans back with the screen looking at the user (about 110 degrees). All dimensions are in [`Kit`], so
+//! that they can be matched to more photos.
 
 use zerostack_cardputer3d::{cardputer::Cardputer, color::mix, smooth, v3, Rgb, Scene, Xf, V3};
 

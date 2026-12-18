@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 //! Software renderer of the ScreenExpansionKit screens (320x170): a pixel canvas, Noto text, a few widgets, the
-//! screens, and the demoscene help. The look (frame, canvas, fonts) is shared with the other ZeroStack apps.
+//! 3D model of the kit, and the demoscene help with its music. The look (frame, canvas, fonts) is shared with the other ZeroStack apps.
+
+// The drawing helpers are shared, file for file, with the other ZeroStack apps: their long argument lists stay as they
+// are there.
+#![allow(clippy::too_many_arguments)]
 
 pub mod canvas;
 pub mod demo;

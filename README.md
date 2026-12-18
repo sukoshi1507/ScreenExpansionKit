@@ -1,7 +1,8 @@
 # ScreenExpansionKit
 
-A second screen for the **M5Stack CardputerZero**: the 3D-printed flip-up display kit sold for the Cardputer ADV,
-plugged on the **EXT** header. This project mirrors the Zero's built-in screen onto it, and frees the port again
+A second screen for the **M5Stack CardputerZero**: the 3D-printed flip-up display kit sold for the Cardputer ADV
+([the one I bought on AliExpress](https://fr.aliexpress.com/item/1005013681395014.html)), plugged on the **EXT**
+header. This project mirrors the Zero's built-in screen onto it, and frees the port again
 when you want it for something else (a LoRa module, for instance).
 
 - **Service** (`screenexpansion-service`): drives the external 320x240 SPI screen and mirrors `/dev/fb0` onto it.
@@ -23,7 +24,8 @@ when you want it for something else (a LoRa module, for instance).
 - Wiring (EXT header): SCK G11 (pin 7), MOSI G10 (pin 9), CS G7 (pin 13, `/dev/spidev0.1`), DC G22 (pin 5),
   RST G26 (pin 1), 5 V (pin 6), GND (pin 4). No MISO.
 
-Everything learned on the hardware, including the dead ends, is in [NOTES.md](NOTES.md).
+Everything learned on the hardware, including the dead ends, is in [NOTES.md](NOTES.md). Changes are in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Build
 
@@ -37,6 +39,8 @@ Crates: `sek-core` (panel driver, mirror engine, service control), `sek-service`
 model, demo, music), `sek-app`. The 3D and demoscene parts come from
 [zerostack-cardputer3d](https://github.com/sukoshi1507/zerostack-cardputer3d).
 
-The Python proof of concept that came first is kept in `tools/`.
+The Python proof of concept that came first is in the git history, before 0.1.0.
+
+Not affiliated with M5Stack or with the seller of the kit. Tested on one CardputerZero with one kit, on Gh0st OS.
 
 License: MIT
