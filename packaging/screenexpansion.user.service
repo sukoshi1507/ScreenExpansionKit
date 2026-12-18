@@ -1,0 +1,11 @@
+[Unit]
+Description=ScreenExpansionKit: mirror the CardputerZero screen onto the external SPI screen
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/screenexpansion-service
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

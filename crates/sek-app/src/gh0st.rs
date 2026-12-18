@@ -19,7 +19,12 @@ extern "C" fn on_signal(_: libc::c_int) {
 pub fn catch_signals() {
     for sig in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
         // SAFETY: the handler only stores an atomic flag, which is safe in a signal handler.
-        unsafe { libc::signal(sig, on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t) };
+        unsafe {
+            libc::signal(
+                sig,
+                on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t,
+            )
+        };
     }
 }
 
@@ -45,7 +50,10 @@ pub struct Link {
 impl Link {
     /// The link of `GH0ST_SHELL_FD`, if there is one.
     pub fn from_env() -> Self {
-        let fd = std::env::var("GH0ST_SHELL_FD").ok().and_then(|s| s.parse::<RawFd>().ok()).filter(|fd| *fd > 2);
+        let fd = std::env::var("GH0ST_SHELL_FD")
+            .ok()
+            .and_then(|s| s.parse::<RawFd>().ok())
+            .filter(|fd| *fd > 2);
         Self::on(fd)
     }
 
@@ -62,7 +70,14 @@ impl Link {
     fn send(&self, message: &str) {
         let Some(fd) = self.fd else { return };
         // SAFETY: the buffer is valid for its length; a failed send is ignored, as the contract asks.
-        unsafe { libc::send(fd, message.as_ptr().cast(), message.len(), libc::MSG_NOSIGNAL | libc::MSG_DONTWAIT) };
+        unsafe {
+            libc::send(
+                fd,
+                message.as_ptr().cast(),
+                message.len(),
+                libc::MSG_NOSIGNAL | libc::MSG_DONTWAIT,
+            )
+        };
     }
 
     /// The answer to a pause: from now on the app draws nothing and reads no keys.
@@ -85,7 +100,8 @@ impl Link {
         let mut buf = [0u8; 8192];
         loop {
             // SAFETY: the buffer is valid for its length.
-            let n = unsafe { libc::recv(fd, buf.as_mut_ptr().cast(), buf.len(), libc::MSG_DONTWAIT) };
+            let n =
+                unsafe { libc::recv(fd, buf.as_mut_ptr().cast(), buf.len(), libc::MSG_DONTWAIT) };
             if n == 0 {
                 self.fd = None; // the shell is gone: keep running
             }
@@ -136,11 +152,28 @@ pub fn wait(fds: &[RawFd], timeout: Duration) {
     if quit_requested() {
         return;
     }
-    let mut set: Vec<libc::pollfd> = fds.iter().map(|&fd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 }).collect();
+    let mut set: Vec<libc::pollfd> = fds
+        .iter()
+        .map(|&fd| libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        })
+        .collect();
     // SAFETY: the array is valid for its length.
-    let n = unsafe { libc::poll(set.as_mut_ptr(), set.len() as libc::nfds_t, timeout.as_millis() as libc::c_int) };
+    let n = unsafe {
+        libc::poll(
+            set.as_mut_ptr(),
+            set.len() as libc::nfds_t,
+            timeout.as_millis() as libc::c_int,
+        )
+    };
     // A device that went away is always "ready": do not spin on it.
-    if n > 0 && set.iter().any(|p| p.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0) {
+    if n > 0
+        && set
+            .iter()
+            .any(|p| p.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0)
+    {
         std::thread::sleep(BUSY_STEP);
     }
 }
@@ -159,11 +192,23 @@ impl Shell {
     pub fn new(now: Instant) -> Self {
         let link = Link::from_env();
         let linked = link.fd().is_some();
-        Self { link, pace: Pace::new(now), behind: false, redraw: false, linked }
+        Self {
+            link,
+            pace: Pace::new(now),
+            behind: false,
+            redraw: false,
+            linked,
+        }
     }
 
     /// Follows the shell: on a pause the keyboard is closed, on a resume it is opened again and the next frame is due.
-    pub fn follow<K, R: Default>(&mut self, now: Instant, keypads: &mut Vec<K>, router: &mut R, discover: fn() -> Vec<K>) -> Option<Change> {
+    pub fn follow<K, R: Default>(
+        &mut self,
+        now: Instant,
+        keypads: &mut Vec<K>,
+        router: &mut R,
+        discover: fn() -> Vec<K>,
+    ) -> Option<Change> {
         let change = self.link.poll()?;
         match change {
             Change::Pause => {
@@ -200,18 +245,30 @@ impl Shell {
     /// Sleeps until a key, a message of the shell, a signal, or the next turn of the loop.
     pub fn sleep(&self, keyboards: impl Iterator<Item = RawFd>, now: Instant) {
         let fds: Vec<RawFd> = keyboards.chain(self.link.fd()).collect();
-        wait(&fds, if self.behind { BEHIND_STEP } else { self.pace.step(now) });
+        wait(
+            &fds,
+            if self.behind {
+                BEHIND_STEP
+            } else {
+                self.pace.step(now)
+            },
+        );
     }
 }
 
 /// The screen the launcher names (`LV_LINUX_FBDEV_DEVICE`, else `/dev/fb_lcd`) if it is `w`x`h` at 16 bpp: its path and
 /// line length.
 pub fn screen(w: usize, h: usize) -> Option<(String, usize)> {
-    let named = std::env::var("LV_LINUX_FBDEV_DEVICE").ok().filter(|p| !p.is_empty());
-    named.into_iter().chain(["/dev/fb_lcd".to_owned()]).find_map(|path| {
-        let (xres, yres, bpp, stride) = geometry(&path)?;
-        (xres == w && yres == h && bpp == 16).then_some((path, stride))
-    })
+    let named = std::env::var("LV_LINUX_FBDEV_DEVICE")
+        .ok()
+        .filter(|p| !p.is_empty());
+    named
+        .into_iter()
+        .chain(["/dev/fb_lcd".to_owned()])
+        .find_map(|path| {
+            let (xres, yres, bpp, stride) = geometry(&path)?;
+            (xres == w && yres == h && bpp == 16).then_some((path, stride))
+        })
 }
 
 /// Width, height, bits per pixel and line length, asked of the framebuffer driver.
@@ -222,16 +279,30 @@ fn geometry(path: &str) -> Option<(usize, usize, usize, usize)> {
     let file = std::fs::File::open(path).ok()?;
     let ask = |request: u32| {
         let mut info = [0u64; 32]; // larger than both structures, and aligned for them
-        // SAFETY: the driver writes at most the size of the structure it was asked for (160 and 80 bytes).
+                                   // SAFETY: the driver writes at most the size of the structure it was asked for (160 and 80 bytes).
         let ok = unsafe { libc::ioctl(file.as_raw_fd(), request as _, info.as_mut_ptr()) } == 0;
-        ok.then(|| info.iter().flat_map(|v| v.to_ne_bytes()).collect::<Vec<u8>>())
+        ok.then(|| {
+            info.iter()
+                .flat_map(|v| v.to_ne_bytes())
+                .collect::<Vec<u8>>()
+        })
     };
-    let word = |b: &[u8], at: usize| u32::from_ne_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]) as usize;
+    let word =
+        |b: &[u8], at: usize| u32::from_ne_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]) as usize;
     let var = ask(FBIOGET_VSCREENINFO)?;
     let fix = ask(FBIOGET_FSCREENINFO)?;
     // `line_length` comes after id[16], an unsigned long, four u32 and three u16 (padded).
-    let line = if cfg!(target_pointer_width = "64") { 48 } else { 44 };
-    Some((word(&var, 0), word(&var, 4), word(&var, 24), word(&fix, line)))
+    let line = if cfg!(target_pointer_width = "64") {
+        48
+    } else {
+        44
+    };
+    Some((
+        word(&var, 0),
+        word(&var, 4),
+        word(&var, 24),
+        word(&fix, line),
+    ))
 }
 
 #[cfg(test)]
@@ -241,7 +312,10 @@ mod tests {
     fn pair() -> (RawFd, RawFd) {
         let mut fds = [0; 2];
         // SAFETY: socketpair fills the two-element array.
-        assert_eq!(unsafe { libc::socketpair(libc::AF_UNIX, libc::SOCK_SEQPACKET, 0, fds.as_mut_ptr()) }, 0);
+        assert_eq!(
+            unsafe { libc::socketpair(libc::AF_UNIX, libc::SOCK_SEQPACKET, 0, fds.as_mut_ptr()) },
+            0
+        );
         (fds[0], fds[1])
     }
 
@@ -286,10 +360,19 @@ mod tests {
     fn behind_nothing_is_drawn_and_the_keyboard_is_closed_until_resume() {
         let (app, sh) = pair();
         let now = Instant::now();
-        let mut shell_side = Shell { link: Link::on(Some(app)), pace: Pace::new(now), behind: false, redraw: false, linked: true };
+        let mut shell_side = Shell {
+            link: Link::on(Some(app)),
+            pace: Pace::new(now),
+            behind: false,
+            redraw: false,
+            linked: true,
+        };
         let (mut keys, mut router) = (vec![1, 2], 7u8);
         shell(sh, "pause");
-        assert_eq!(shell_side.follow(now, &mut keys, &mut router, || vec![3]), Some(Change::Pause));
+        assert_eq!(
+            shell_side.follow(now, &mut keys, &mut router, || vec![3]),
+            Some(Change::Pause)
+        );
         assert!(keys.is_empty() && router == 0 && !shell_side.frame(true, now));
         assert_eq!(read(sh), "paused");
         shell(sh, "resume");

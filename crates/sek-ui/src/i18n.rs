@@ -69,4 +69,8 @@ strings! {
     Frees => "Désactiver libère le port EXT et coupe le 5 V.", "Turning off frees the EXT port and cuts 5 V.";
     Panel => "Écran 320×240 · SPI 50 MHz", "320×240 screen · SPI 50 MHz";
     ErrorPrefix => "Erreur", "Error";
+    FreePort => "Libérer le port EXT", "Free the EXT port";
+    PortFreed => "Port libéré : 5 V coupé", "Port freed: 5 V cut";
+    Running => "actif", "running";
+    Stopped => "arrêté", "stopped";
 }

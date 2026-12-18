@@ -37,6 +37,7 @@ pub enum Key {
 }
 
 impl Key {
+    #[allow(dead_code)]
     pub fn name(self) -> String {
         match self {
             Key::Esc => "Esc".into(),
@@ -188,7 +189,11 @@ pub fn map_evdev_key(c: u16, shift: bool) -> Option<Key> {
     const ROW_Q: &[u8] = b"qwertyuiop";
     const ROW_A: &[u8] = b"asdfghjkl";
     const ROW_Z: &[u8] = b"zxcvbnm";
-    let letter = |b: u8| Some(Key::Char(if shift { b.to_ascii_uppercase() } else { b } as char));
+    let letter = |b: u8| {
+        Some(Key::Char(
+            if shift { b.to_ascii_uppercase() } else { b } as char
+        ))
+    };
     match c {
         code::Q..=code::P => letter(ROW_Q[(c - code::Q) as usize]),
         code::A..=code::L => letter(ROW_A[(c - code::A) as usize]),
@@ -222,8 +227,16 @@ impl Keypad {
         if !has_nav_keys(path) {
             return None;
         }
-        let file = fs::OpenOptions::new().read(true).custom_flags(0o4000 /* O_NONBLOCK */).open(path).ok()?;
-        Some(Self { file, shift: false, buf: Vec::new() })
+        let file = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(0o4000 /* O_NONBLOCK */)
+            .open(path)
+            .ok()?;
+        Some(Self {
+            file,
+            shift: false,
+            buf: Vec::new(),
+        })
     }
 
     /// The device's file descriptor, to wait on.
@@ -234,12 +247,27 @@ impl Keypad {
     /// The keyboard the launcher names, else the internal one under its stable names. Gh0st OS gives each app a
     /// keyboard of its own there, which `/sys` does not describe.
     fn named() -> Option<Self> {
-        let env = std::env::var_os("LV_LINUX_KEYBOARD_DEVICE").filter(|p| !p.is_empty()).map(PathBuf::from);
-        let stable = ["/dev/input/cardputer-zero-internal", "/dev/input/by-path/platform-3f804000.i2c-event"];
-        env.into_iter().chain(stable.map(PathBuf::from)).find_map(|path| {
-            let file = fs::OpenOptions::new().read(true).custom_flags(0o4000 /* O_NONBLOCK */).open(path).ok()?;
-            Some(Self { file, shift: false, buf: Vec::new() })
-        })
+        let env = std::env::var_os("LV_LINUX_KEYBOARD_DEVICE")
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from);
+        let stable = [
+            "/dev/input/cardputer-zero-internal",
+            "/dev/input/by-path/platform-3f804000.i2c-event",
+        ];
+        env.into_iter()
+            .chain(stable.map(PathBuf::from))
+            .find_map(|path| {
+                let file = fs::OpenOptions::new()
+                    .read(true)
+                    .custom_flags(0o4000 /* O_NONBLOCK */)
+                    .open(path)
+                    .ok()?;
+                Some(Self {
+                    file,
+                    shift: false,
+                    buf: Vec::new(),
+                })
+            })
     }
 
     /// Opens every keyboard device found in /dev/input (normally one).
@@ -247,9 +275,17 @@ impl Keypad {
         if let Some(k) = Self::named() {
             return vec![k];
         }
-        let Ok(rd) = fs::read_dir("/dev/input") else { return Vec::new() };
-        let mut paths: Vec<PathBuf> =
-            rd.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("event"))).collect();
+        let Ok(rd) = fs::read_dir("/dev/input") else {
+            return Vec::new();
+        };
+        let mut paths: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("event"))
+            })
+            .collect();
         paths.sort();
         paths.iter().filter_map(Keypad::open).collect()
     }
@@ -290,22 +326,38 @@ fn decode(kind: u16, c: u16, value: i32, shift: &mut bool) -> Option<KeyEvent> {
         return None;
     }
     let key = map_evdev_key(c, *shift)?;
-    (value != 2).then_some(KeyEvent { key, pressed: value != 0 })
+    (value != 2).then_some(KeyEvent {
+        key,
+        pressed: value != 0,
+    })
 }
 
 /// True when the event device has at least one of the navigation keys (read from sysfs, no ioctl needed).
 fn has_nav_keys(dev: &Path) -> bool {
-    let Some(name) = dev.file_name() else { return false };
-    let caps = Path::new("/sys/class/input").join(name).join("device/capabilities/key");
-    let Ok(text) = fs::read_to_string(caps) else { return false };
+    let Some(name) = dev.file_name() else {
+        return false;
+    };
+    let caps = Path::new("/sys/class/input")
+        .join(name)
+        .join("device/capabilities/key");
+    let Ok(text) = fs::read_to_string(caps) else {
+        return false;
+    };
     key_bitmap_has_any(&text, &[1, 105, 106, 44, 46, 5, 6, 7, 8, 9, 99, 138])
 }
 
 /// `capabilities/key` is a list of hex words (unsigned long, 64 bits here), most significant word first.
 fn key_bitmap_has_any(text: &str, codes: &[usize]) -> bool {
-    let words: Vec<u64> = text.split_whitespace().filter_map(|w| u64::from_str_radix(w, 16).ok()).collect();
+    let words: Vec<u64> = text
+        .split_whitespace()
+        .filter_map(|w| u64::from_str_radix(w, 16).ok())
+        .collect();
     codes.iter().any(|&c| {
-        words.len().checked_sub(1 + c / 64).and_then(|i| words.get(i)).is_some_and(|w| w >> (c % 64) & 1 == 1)
+        words
+            .len()
+            .checked_sub(1 + c / 64)
+            .and_then(|i| words.get(i))
+            .is_some_and(|w| w >> (c % 64) & 1 == 1)
     })
 }
 
@@ -315,10 +367,12 @@ pub enum Routed {
     /// A new key went down.
     Down(Key),
     /// The key has been held for the long-press delay (sent once per press).
+    #[allow(dead_code)]
     LongPress(Key),
     Up(Key),
 }
 
+#[allow(dead_code)]
 pub const LONG_PRESS: Duration = Duration::from_millis(700);
 
 /// Press / long-press / release detection (route_key_state in the C++).
@@ -348,6 +402,7 @@ impl KeyRouter {
     }
 
     /// Call regularly (every ~40 ms): reports a long press once when the delay has elapsed.
+    #[allow(dead_code)]
     pub fn tick(&mut self, now: Instant) -> Option<Routed> {
         let (key, since) = self.held?;
         if self.long_sent || now.duration_since(since) < LONG_PRESS {
@@ -408,35 +463,80 @@ mod tests {
     /// The numeric codes above must match the kernel header (skipped when it is not installed).
     #[test]
     fn key_codes_match_the_kernel_header() {
-        let Ok(h) = fs::read_to_string("/usr/include/linux/input-event-codes.h") else { return };
+        let Ok(h) = fs::read_to_string("/usr/include/linux/input-event-codes.h") else {
+            return;
+        };
         let value = |name: &str| -> u16 {
             h.lines()
                 .find_map(|l| {
                     let mut w = l.split_whitespace();
-                    (w.next() == Some("#define") && w.next() == Some(name)).then(|| w.next().unwrap().parse().unwrap())
+                    (w.next() == Some("#define") && w.next() == Some(name))
+                        .then(|| w.next().unwrap().parse().unwrap())
                 })
                 .unwrap_or_else(|| panic!("{name} not found"))
         };
         for (name, v) in [
-            ("KEY_ESC", code::ESC), ("KEY_1", code::K1), ("KEY_9", code::K9), ("KEY_0", code::K0),
-            ("KEY_BACKSPACE", code::BACKSPACE), ("KEY_TAB", code::TAB), ("KEY_Q", code::Q), ("KEY_P", code::P),
-            ("KEY_LEFTBRACE", code::LEFTBRACE), ("KEY_RIGHTBRACE", code::RIGHTBRACE), ("KEY_ENTER", code::ENTER),
-            ("KEY_A", code::A), ("KEY_L", code::L), ("KEY_SEMICOLON", code::SEMICOLON),
-            ("KEY_APOSTROPHE", code::APOSTROPHE), ("KEY_GRAVE", code::GRAVE), ("KEY_LEFTSHIFT", code::LEFTSHIFT),
-            ("KEY_BACKSLASH", code::BACKSLASH), ("KEY_Z", code::Z), ("KEY_M", code::M), ("KEY_COMMA", code::COMMA),
-            ("KEY_DOT", code::DOT), ("KEY_SLASH", code::SLASH), ("KEY_RIGHTSHIFT", code::RIGHTSHIFT),
-            ("KEY_KPASTERISK", code::KPASTERISK), ("KEY_SPACE", code::SPACE), ("KEY_F1", code::F1),
-            ("KEY_F2", code::F2), ("KEY_F3", code::F3), ("KEY_F4", code::F4), ("KEY_NUMLOCK", code::NUMLOCK),
-            ("KEY_SCROLLLOCK", code::SCROLLLOCK), ("KEY_KP7", code::KP7), ("KEY_KP8", code::KP8),
-            ("KEY_KP9", code::KP9), ("KEY_KPMINUS", code::KPMINUS), ("KEY_KP4", code::KP4), ("KEY_KP5", code::KP5),
-            ("KEY_KP6", code::KP6), ("KEY_KP1", code::KP1), ("KEY_KP2", code::KP2), ("KEY_KP3", code::KP3),
-            ("KEY_KP0", code::KP0), ("KEY_KPDOT", code::KPDOT), ("KEY_ZENKAKUHANKAKU", code::ZENKAKUHANKAKU),
-            ("KEY_102ND", code::K102ND), ("KEY_RO", code::RO), ("KEY_KATAKANA", code::KATAKANA),
-            ("KEY_HIRAGANA", code::HIRAGANA), ("KEY_HENKAN", code::HENKAN),
-            ("KEY_KATAKANAHIRAGANA", code::KATAKANAHIRAGANA), ("KEY_MUHENKAN", code::MUHENKAN),
-            ("KEY_KPENTER", code::KPENTER), ("KEY_SYSRQ", code::SYSRQ), ("KEY_UP", code::UP),
-            ("KEY_PAGEUP", code::PAGEUP), ("KEY_LEFT", code::LEFT), ("KEY_RIGHT", code::RIGHT),
-            ("KEY_DOWN", code::DOWN), ("KEY_PAGEDOWN", code::PAGEDOWN), ("KEY_DELETE", code::DELETE),
+            ("KEY_ESC", code::ESC),
+            ("KEY_1", code::K1),
+            ("KEY_9", code::K9),
+            ("KEY_0", code::K0),
+            ("KEY_BACKSPACE", code::BACKSPACE),
+            ("KEY_TAB", code::TAB),
+            ("KEY_Q", code::Q),
+            ("KEY_P", code::P),
+            ("KEY_LEFTBRACE", code::LEFTBRACE),
+            ("KEY_RIGHTBRACE", code::RIGHTBRACE),
+            ("KEY_ENTER", code::ENTER),
+            ("KEY_A", code::A),
+            ("KEY_L", code::L),
+            ("KEY_SEMICOLON", code::SEMICOLON),
+            ("KEY_APOSTROPHE", code::APOSTROPHE),
+            ("KEY_GRAVE", code::GRAVE),
+            ("KEY_LEFTSHIFT", code::LEFTSHIFT),
+            ("KEY_BACKSLASH", code::BACKSLASH),
+            ("KEY_Z", code::Z),
+            ("KEY_M", code::M),
+            ("KEY_COMMA", code::COMMA),
+            ("KEY_DOT", code::DOT),
+            ("KEY_SLASH", code::SLASH),
+            ("KEY_RIGHTSHIFT", code::RIGHTSHIFT),
+            ("KEY_KPASTERISK", code::KPASTERISK),
+            ("KEY_SPACE", code::SPACE),
+            ("KEY_F1", code::F1),
+            ("KEY_F2", code::F2),
+            ("KEY_F3", code::F3),
+            ("KEY_F4", code::F4),
+            ("KEY_NUMLOCK", code::NUMLOCK),
+            ("KEY_SCROLLLOCK", code::SCROLLLOCK),
+            ("KEY_KP7", code::KP7),
+            ("KEY_KP8", code::KP8),
+            ("KEY_KP9", code::KP9),
+            ("KEY_KPMINUS", code::KPMINUS),
+            ("KEY_KP4", code::KP4),
+            ("KEY_KP5", code::KP5),
+            ("KEY_KP6", code::KP6),
+            ("KEY_KP1", code::KP1),
+            ("KEY_KP2", code::KP2),
+            ("KEY_KP3", code::KP3),
+            ("KEY_KP0", code::KP0),
+            ("KEY_KPDOT", code::KPDOT),
+            ("KEY_ZENKAKUHANKAKU", code::ZENKAKUHANKAKU),
+            ("KEY_102ND", code::K102ND),
+            ("KEY_RO", code::RO),
+            ("KEY_KATAKANA", code::KATAKANA),
+            ("KEY_HIRAGANA", code::HIRAGANA),
+            ("KEY_HENKAN", code::HENKAN),
+            ("KEY_KATAKANAHIRAGANA", code::KATAKANAHIRAGANA),
+            ("KEY_MUHENKAN", code::MUHENKAN),
+            ("KEY_KPENTER", code::KPENTER),
+            ("KEY_SYSRQ", code::SYSRQ),
+            ("KEY_UP", code::UP),
+            ("KEY_PAGEUP", code::PAGEUP),
+            ("KEY_LEFT", code::LEFT),
+            ("KEY_RIGHT", code::RIGHT),
+            ("KEY_DOWN", code::DOWN),
+            ("KEY_PAGEDOWN", code::PAGEDOWN),
+            ("KEY_DELETE", code::DELETE),
             ("KEY_HELP", code::HELP),
         ] {
             assert_eq!(value(name), v, "{name}");
@@ -449,9 +549,21 @@ mod tests {
         assert_eq!(decode(4, 1, 1, &mut shift), None); // not EV_KEY
         assert_eq!(decode(EV_KEY, code::LEFTSHIFT, 1, &mut shift), None);
         assert!(shift);
-        assert_eq!(decode(EV_KEY, code::A, 1, &mut shift), Some(KeyEvent { key: Key::Char('A'), pressed: true }));
+        assert_eq!(
+            decode(EV_KEY, code::A, 1, &mut shift),
+            Some(KeyEvent {
+                key: Key::Char('A'),
+                pressed: true
+            })
+        );
         assert_eq!(decode(EV_KEY, code::A, 2, &mut shift), None); // auto-repeat
-        assert_eq!(decode(EV_KEY, code::A, 0, &mut shift), Some(KeyEvent { key: Key::Char('A'), pressed: false }));
+        assert_eq!(
+            decode(EV_KEY, code::A, 0, &mut shift),
+            Some(KeyEvent {
+                key: Key::Char('A'),
+                pressed: false
+            })
+        );
         decode(EV_KEY, code::RIGHTSHIFT, 0, &mut shift);
         assert!(!shift);
     }
@@ -471,16 +583,57 @@ mod tests {
         let t0 = Instant::now();
         let mut r = KeyRouter::default();
         let a = Key::Char('a');
-        assert_eq!(r.on_event(KeyEvent { key: a, pressed: true }, t0), [Routed::Down(a)]);
+        assert_eq!(
+            r.on_event(
+                KeyEvent {
+                    key: a,
+                    pressed: true
+                },
+                t0
+            ),
+            [Routed::Down(a)]
+        );
         assert_eq!(r.tick(t0 + Duration::from_millis(100)), None);
-        assert_eq!(r.tick(t0 + Duration::from_millis(800)), Some(Routed::LongPress(a)));
+        assert_eq!(
+            r.tick(t0 + Duration::from_millis(800)),
+            Some(Routed::LongPress(a))
+        );
         assert_eq!(r.tick(t0 + Duration::from_millis(900)), None); // once per press
-        assert_eq!(r.on_event(KeyEvent { key: a, pressed: false }, t0), [Routed::Up(a)]);
+        assert_eq!(
+            r.on_event(
+                KeyEvent {
+                    key: a,
+                    pressed: false
+                },
+                t0
+            ),
+            [Routed::Up(a)]
+        );
         assert_eq!(r.tick(t0 + Duration::from_secs(5)), None);
         // releasing a key that is not held is ignored; a second key replaces the first
-        assert!(r.on_event(KeyEvent { key: a, pressed: false }, t0).is_empty());
-        r.on_event(KeyEvent { key: a, pressed: true }, t0);
-        let out = r.on_event(KeyEvent { key: Key::Esc, pressed: true }, t0);
+        assert!(r
+            .on_event(
+                KeyEvent {
+                    key: a,
+                    pressed: false
+                },
+                t0
+            )
+            .is_empty());
+        r.on_event(
+            KeyEvent {
+                key: a,
+                pressed: true,
+            },
+            t0,
+        );
+        let out = r.on_event(
+            KeyEvent {
+                key: Key::Esc,
+                pressed: true,
+            },
+            t0,
+        );
         assert_eq!(out, [Routed::Up(a), Routed::Down(Key::Esc)]);
     }
 }
