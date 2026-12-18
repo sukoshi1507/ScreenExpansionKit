@@ -3,6 +3,7 @@
 //! screens, and the demoscene help. The look (frame, canvas, fonts) is shared with the other ZeroStack apps.
 
 pub mod canvas;
+pub mod demo;
 pub mod font;
 pub mod i18n;
 pub mod kit;
