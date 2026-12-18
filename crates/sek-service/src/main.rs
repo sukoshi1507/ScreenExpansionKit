@@ -33,7 +33,7 @@ const USAGE: &str = "usage: screenexpansion-service [--speed HZ] [--depth 16|18]
 
 fn parse_args() -> Result<Args, String> {
     let mut a = Args {
-        speed: 40_000_000,
+        speed: 50_000_000,
         depth: Depth::Bits16,
         fps: 30.0,
         fb: DEFAULT_FB.into(),

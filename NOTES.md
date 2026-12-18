@@ -40,7 +40,7 @@ Broches 1 et 3 (HAT_P0/P1) sont G26/G23 par défaut (M5IOE1 `PYG1_HAT_SW` bas).
 - **Fenêtre** : `CASET 0..319`, `PASET 0..239`, `RAMWR`.
 - **COLMOD** : `0x66` (18 bits, 3 octets/pixel, 6 bits de poids fort utilisés) ou
   **`0x55` (16 bits, RGB565)** — accepté par ce module, couleurs correctes, ~⅓ de données en moins.
-- **SPI** : mode 0, **40 MHz** sans bruit (20 MHz = prudent, 50 MHz non testé).
+- **SPI** : mode 0, **50 MHz** sans bruit constaté (validé à l'œil, 2026-12-18 ; 40 MHz et 20 MHz aussi).
   Blocs de 4095 octets (multiple de 3) en 18 bits, 4096 en 16 bits (`spidev` bufsiz = 4096).
 - **Débit mesuré** (une image 320×170) : 18 bits 20 MHz = 69 ms ; 40 MHz = 36 ms ;
   16 bits 40 MHz = 24 ms ; 16 bits 50 MHz = 19 ms.
@@ -79,7 +79,7 @@ Broches 1 et 3 (HAT_P0/P1) sont G26/G23 par défaut (M5IOE1 `PYG1_HAT_SW` bas).
   sérialisés, donc le débit utile est amputé de celui de l'écran interne.
 - Pas de synchro TE (tearing possible), pas de mise à l'échelle, pas de rotation configurable.
 - Pas de gestion de la veille / de l'extinction de l'écran interne, ni de la luminosité du module.
-- Plus de fluidité : 50 MHz (à valider), réduire la zone envoyée, `spidev` bufsiz plus grand
+- Plus de fluidité : réduire la zone envoyée, `spidev` bufsiz plus grand
   (root), DMA/ioctl groupé plutôt que de nombreux `write`, source plus légère.
 - Écran interne : ST7789 320×170 (`panel-mipi-dbi-spi`), pour mémoire.
 
@@ -88,3 +88,27 @@ Broches 1 et 3 (HAT_P0/P1) sont G26/G23 par défaut (M5IOE1 `PYG1_HAT_SW` bas).
 Application/service **Rust** dans la zerostack (voir dossiers voisins : `ZeroClaude`,
 `zeromount`, `zeronetcdp`, `zerostack-*` …) pour gérer l'écran externe, éventuellement
 remplaçant le service Python.
+
+## Mesures de fluidité (vidéo en lecture dans `teevee`, 30 s)
+
+L'écran interne pousse ~5 Mo/s (~49 images/s) sur le même `spi0` : l'écran externe n'a que le temps
+de bus restant, **plafond ~10 images/s**, quel que soit le langage.
+
+| Service | Mises à jour reçues / 30 s |
+|---|---|
+| Python, 16 bits, 40 MHz | 219, 225 |
+| Rust, 16 bits, 40 MHz | 264–285 |
+| Rust, 16 bits, **50 MHz** | **302, 305** |
+
+Les temps d'envoi SPI varient d'un facteur 5 selon la charge du bus (24 ms puis 126 ms pour la même
+image avec le même code) : toujours comparer A/B dans la même minute, jamais d'un moment à l'autre.
+`screenexpansion-service --bench` chronomètre lecture / construction / envoi.
+
+## Rust (livré)
+
+- `crates/sek-core` : `panel` (pilote), `fb` (source), `mirror` (moteur, testé), `power` (5 V).
+- `crates/sek-service` : binaire `screenexpansion-service` ; unité `packaging/screenexpansion.service`
+  (service utilisateur systemd, hors bac à sable Gh0st). À l'arrêt : écran en veille, G22/G26 repassent
+  en entrée, 5 V coupé → le port est libre pour un autre module (non testé avec un vrai module LoRa).
+- Build : `cargo build --release --target aarch64-unknown-linux-gnu` (statique, `.cargo/config.toml`).
+- Piège : `pgrep -f` / `pkill -f` via `ssh` se retrouvent eux-mêmes ; utiliser `systemctl --user is-active`.
