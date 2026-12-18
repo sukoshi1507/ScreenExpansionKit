@@ -120,3 +120,9 @@ image avec le même code) : toujours comparer A/B dans la même minute, jamais d
 - Le service vit **hors du bac à sable** Gh0st OS (service utilisateur systemd) ; l'appli Rust du Zero
   ne fait que l'activer/désactiver et libérer le port.
 - Le projet vit dans ce dépôt (`sukoshi1507/ScreenExpansionKit`, privé pour l'instant).
+
+## Livré (2026-12-18)
+
+- App `screenexpansion` (accueil, aide demoscene avec musique) et service `screenexpansion-service`, empaquetés en `.deb`.
+- Testé sur le Zero par l'utilisateur : miroir, démarrage, libération du port (5 V coupé), aide et musique fonctionnent depuis le lanceur.
+- Reste : activation au démarrage (au choix de l'utilisateur), essai avec un module LoRa, avertissements `clippy` de style.
