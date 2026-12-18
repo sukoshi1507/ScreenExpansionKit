@@ -1,0 +1,14 @@
+[package]
+name = "sek-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Background service: mirrors the CardputerZero screen onto the external SPI screen"
+
+[[bin]]
+name = "screenexpansion-service"
+path = "src/main.rs"
+
+[dependencies]
+sek-core = { path = "../sek-core" }
+signal-hook = "0.3"

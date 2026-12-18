@@ -1,0 +1,10 @@
+[package]
+name = "sek-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Driver and mirror engine for the external SPI screen on the CardputerZero EXT header"
+
+[dependencies]
+spidev = "0.7"
+gpiocdev = "0.7"
