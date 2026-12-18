@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/sek-core", "crates/sek-service"]
+members = ["crates/sek-core", "crates/sek-service", "crates/sek-ui", "crates/sek-app"]
 
 [workspace.package]
 version = "0.1.0"

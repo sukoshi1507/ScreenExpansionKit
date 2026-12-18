@@ -1,0 +1,16 @@
+[package]
+name = "sek-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ScreenExpansionKit for the CardputerZero: switch the external screen mirror on and off, free the EXT port"
+
+[[bin]]
+name = "screenexpansion"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+sek-core = { path = "../sek-core" }
+sek-ui = { path = "../sek-ui" }
+zerostack-cardputer3d = { git = "https://github.com/sukoshi1507/zerostack-cardputer3d", tag = "v0.3.0" }

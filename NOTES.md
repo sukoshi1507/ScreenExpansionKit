@@ -112,3 +112,11 @@ image avec le même code) : toujours comparer A/B dans la même minute, jamais d
   en entrée, 5 V coupé → le port est libre pour un autre module (non testé avec un vrai module LoRa).
 - Build : `cargo build --release --target aarch64-unknown-linux-gnu` (statique, `.cargo/config.toml`).
 - Piège : `pgrep -f` / `pkill -f` via `ssh` se retrouvent eux-mêmes ; utiliser `systemctl --user is-active`.
+
+## Décisions de conception (utilisateur, 2026-12-18)
+
+- **Mode « libérer le port » : toujours couper le 5 V** (économie de courant ; les logiciels qui
+  utilisent un module sur le port EXT initialisent eux-mêmes le port). Pas d'option « laisser allumé ».
+- Le service vit **hors du bac à sable** Gh0st OS (service utilisateur systemd) ; l'appli Rust du Zero
+  ne fait que l'activer/désactiver et libérer le port.
+- Le projet vit dans ce dépôt (`sukoshi1507/ScreenExpansionKit`, privé pour l'instant).
